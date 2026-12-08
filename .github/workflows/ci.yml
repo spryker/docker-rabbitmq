@@ -57,11 +57,6 @@ jobs:
             tag: "spryker/rabbitmq:4.2-sso-shovel"
             platforms: "linux/amd64,linux/arm64"
 
-          # Starting with 4.3, every tag is built from a self-contained Dockerfile, so no job
-          # depends on another job's push. The -amqp1 and -shovel tags are kept for compatibility
-          # and built from the same Dockerfile as the main tag: AMQP 1.0 is a core protocol since
-          # RabbitMQ 4.0 (rabbitmq_amqp1_0 is a no-op plugin) and Shovel is enabled in every image.
-
           # RabbitMQ 4.3 variants
           - image: "4.3/Dockerfile"
             tag: "spryker/rabbitmq:4.3"
