@@ -29,6 +29,24 @@ jobs:
             image: "spryker/rabbitmq:3.13-shovel"
             platforms: "linux/amd64"
 
+          ### Rabbitmq 4.3 and 4.4: the -amqp1 and -shovel tags are the same builds, no separate scan needed
+          - context: "4.3"
+            dockerfile: "Dockerfile"
+            image: "spryker/rabbitmq:4.3"
+            platforms: "linux/amd64"
+          - context: "4.3-sso"
+            dockerfile: "Dockerfile"
+            image: "spryker/rabbitmq:4.3-sso"
+            platforms: "linux/amd64"
+          - context: "4.4"
+            dockerfile: "Dockerfile"
+            image: "spryker/rabbitmq:4.4"
+            platforms: "linux/amd64"
+          - context: "4.4-sso"
+            dockerfile: "Dockerfile"
+            image: "spryker/rabbitmq:4.4-sso"
+            platforms: "linux/amd64"
+
     name: Build and Scan - ${{ matrix.image }}
     uses: spryker-projects/gha-reusable-workflows/.github/workflows/trivy-trufflehog-default-security-scan.yml@main
     with:

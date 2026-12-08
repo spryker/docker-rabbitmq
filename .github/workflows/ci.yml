@@ -57,6 +57,55 @@ jobs:
             tag: "spryker/rabbitmq:4.2-sso-shovel"
             platforms: "linux/amd64,linux/arm64"
 
+          # Starting with 4.3, every tag is built from a self-contained Dockerfile, so no job
+          # depends on another job's push. The -amqp1 and -shovel tags are kept for compatibility
+          # and built from the same Dockerfile as the main tag: AMQP 1.0 is a core protocol since
+          # RabbitMQ 4.0 (rabbitmq_amqp1_0 is a no-op plugin) and Shovel is enabled in every image.
+
+          # RabbitMQ 4.3 variants
+          - image: "4.3/Dockerfile"
+            tag: "spryker/rabbitmq:4.3"
+            platforms: "linux/amd64,linux/arm64"
+          - image: "4.3/Dockerfile"
+            tag: "spryker/rabbitmq:4.3-amqp1"
+            platforms: "linux/amd64,linux/arm64"
+          - image: "4.3/Dockerfile"
+            tag: "spryker/rabbitmq:4.3-shovel"
+            platforms: "linux/amd64,linux/arm64"
+
+          # RabbitMQ 4.3-SSO variants
+          - image: "4.3-sso/Dockerfile"
+            tag: "spryker/rabbitmq:4.3-sso"
+            platforms: "linux/amd64,linux/arm64"
+          - image: "4.3-sso/Dockerfile"
+            tag: "spryker/rabbitmq:4.3-sso-amqp1"
+            platforms: "linux/amd64,linux/arm64"
+          - image: "4.3-sso/Dockerfile"
+            tag: "spryker/rabbitmq:4.3-sso-shovel"
+            platforms: "linux/amd64,linux/arm64"
+
+          # RabbitMQ 4.4 variants
+          - image: "4.4/Dockerfile"
+            tag: "spryker/rabbitmq:4.4"
+            platforms: "linux/amd64,linux/arm64"
+          - image: "4.4/Dockerfile"
+            tag: "spryker/rabbitmq:4.4-amqp1"
+            platforms: "linux/amd64,linux/arm64"
+          - image: "4.4/Dockerfile"
+            tag: "spryker/rabbitmq:4.4-shovel"
+            platforms: "linux/amd64,linux/arm64"
+
+          # RabbitMQ 4.4-SSO variants
+          - image: "4.4-sso/Dockerfile"
+            tag: "spryker/rabbitmq:4.4-sso"
+            platforms: "linux/amd64,linux/arm64"
+          - image: "4.4-sso/Dockerfile"
+            tag: "spryker/rabbitmq:4.4-sso-amqp1"
+            platforms: "linux/amd64,linux/arm64"
+          - image: "4.4-sso/Dockerfile"
+            tag: "spryker/rabbitmq:4.4-sso-shovel"
+            platforms: "linux/amd64,linux/arm64"
+
     name: Build and Scan - ${{ matrix.tag }}
     uses: spryker-projects/gha-reusable-workflows/.github/workflows/ci.yml@main
     with:
