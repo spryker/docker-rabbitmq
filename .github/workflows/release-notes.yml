@@ -8,7 +8,7 @@ on:
 jobs:
   generate_notes:
     name: 📜 Generate Release Notes
-    if: github.event.pull_request.merged == true
+    if: github.event.pull_request.merged == true && contains(github.event.pull_request.body, '- [x] Publish release notes')
     runs-on: ubuntu-latest
     outputs:
       release_date: ${{ steps.assemble.outputs.release_date }}
