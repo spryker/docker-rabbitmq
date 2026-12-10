@@ -24,13 +24,13 @@ jobs:
           PR_BODY=$(echo "$PR_BODY_RAW" | tr -d '\r' | sed '/^## Checklist/,$d')
           
           # Extract improvements (after "### Improvements" and before "### Security Fixes")
-          IMPROVEMENTS=$(echo "$PR_BODY" | awk '/^### Improvements/{flag=1;next}/^### Security Fixes|^### Version release notes/{flag=0}flag')
+          IMPROVEMENTS=$(echo "$PR_BODY" | awk '/^### Improvements/{flag=1;next}/^### Security Fixes|^### Official RabbitMQ release notes page|^### Version release notes/{flag=0}flag')
           echo "improvements<<EOF" >> $GITHUB_OUTPUT
           echo "$IMPROVEMENTS" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
           
           # Extract security fixes (after "### Security Fixes" and before "### Version release notes")
-          SECURITY_FIXES=$(echo "$PR_BODY" | awk '/^### Security Fixes/{flag=1;next}/^### Version release notes/{flag=0}flag')
+          SECURITY_FIXES=$(echo "$PR_BODY" | awk '/^### Security Fixes/{flag=1;next}/^### Official RabbitMQ release notes page|^### Version release notes/{flag=0}flag' | { grep -v '^!!!' || true; })
           echo "security_fixes<<EOF" >> $GITHUB_OUTPUT
           echo "$SECURITY_FIXES" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
@@ -43,6 +43,10 @@ jobs:
 
       - name: 📦 Assemble Release Notes Block
         id: assemble
+        env:
+          IMPROVEMENTS: ${{ steps.extract.outputs.improvements }}
+          SECURITY_FIXES: ${{ steps.extract.outputs.security_fixes }}
+          VERSION_NOTES: ${{ steps.extract.outputs.version_notes }}
         run: |
           RELEASE_DATE=$(date +'%Y%m%d')
           echo "release_date=$RELEASE_DATE" >> $GITHUB_OUTPUT
@@ -54,11 +58,10 @@ jobs:
           echo "last_updated_str=$LAST_UPDATED_STR" >> $GITHUB_OUTPUT
 
           # Process version notes to convert bare URLs to proper markdown links
-          PROCESSED_VERSION_NOTES=$(echo '${{ steps.extract.outputs.version_notes }}' | \
-            sed -E 's|([^(])(https?://[^ )]+)|\1[\2](\2)|g')
+          PROCESSED_VERSION_NOTES=$(printf '%s\n' "$VERSION_NOTES" | \
+            sed -E 's#(^|[^([<`])(https?://[^ )>`]+)#\1[\2](\2)#g')
 
           # Check if security fixes section has content
-          SECURITY_FIXES='${{ steps.extract.outputs.security_fixes }}'
           SECURITY_SECTION=""
           if [ -n "$(echo "$SECURITY_FIXES" | tr -d '[:space:]')" ]; then
             SECURITY_SECTION="### Security Fixes
@@ -87,7 +90,7 @@ jobs:
 
           **Improvements**:
 
-          ${{ steps.extract.outputs.improvements }}
+          ${IMPROVEMENTS}
 
           ${SECURITY_SECTION}### Version release notes
 
