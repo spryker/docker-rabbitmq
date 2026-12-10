@@ -24,13 +24,13 @@ jobs:
           PR_BODY=$(echo "$PR_BODY_RAW" | tr -d '\r' | sed '/^## Checklist/,$d')
           
           # Extract improvements (after "### Improvements" and before "### Security Fixes")
-          IMPROVEMENTS=$(echo "$PR_BODY" | awk '/^### Improvements/{flag=1;next}/^### Security Fixes|^### Official RabbitMQ release notes page|^### Version release notes/{flag=0}flag')
+          IMPROVEMENTS=$(echo "$PR_BODY" | awk '/^### Improvements/{flag=1;next}/^### Security Fixes|^### Official RabbitMQ release notes page|^### Version release notes|^## /{flag=0}flag')
           echo "improvements<<EOF" >> $GITHUB_OUTPUT
           echo "$IMPROVEMENTS" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
           
           # Extract security fixes (after "### Security Fixes" and before "### Version release notes")
-          SECURITY_FIXES=$(echo "$PR_BODY" | awk '/^### Security Fixes/{flag=1;next}/^### Official RabbitMQ release notes page|^### Version release notes/{flag=0}flag' | { grep -v '^!!!' || true; })
+          SECURITY_FIXES=$(echo "$PR_BODY" | awk '/^### Security Fixes/{flag=1;next}/^### Official RabbitMQ release notes page|^### Version release notes|^## /{flag=0}flag' | { grep -v '^!!!' || true; })
           echo "security_fixes<<EOF" >> $GITHUB_OUTPUT
           echo "$SECURITY_FIXES" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
@@ -71,6 +71,23 @@ jobs:
           "
           fi
 
+          IMPROVEMENTS_SECTION=""
+          if [ -n "$(echo "$IMPROVEMENTS" | tr -d '[:space:]')" ]; then
+            IMPROVEMENTS_SECTION="**Improvements**:
+
+          $IMPROVEMENTS
+
+          "
+          fi
+
+          VERSION_SECTION=""
+          if [ -n "$(echo "$VERSION_NOTES" | tr -d '[:space:]')" ]; then
+            VERSION_SECTION="### Version release notes
+
+          $PROCESSED_VERSION_NOTES
+          "
+          fi
+
           cat << EOF > release-notes-new-file.md
           ---
           title: Release notes for spryker-rabbitmq $RELEASE_DATE
@@ -88,13 +105,7 @@ jobs:
 
           ## Release notes for spryker-rabbitmq $RELEASE_DATE
 
-          **Improvements**:
-
-          ${IMPROVEMENTS}
-
-          ${SECURITY_SECTION}### Version release notes
-
-          ${PROCESSED_VERSION_NOTES}
+          ${IMPROVEMENTS_SECTION}${SECURITY_SECTION}${VERSION_SECTION}
           EOF
 
           echo "::group::📜 New Release Notes File"
