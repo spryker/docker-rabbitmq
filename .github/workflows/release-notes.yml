@@ -8,6 +8,7 @@ on:
 jobs:
   generate_notes:
     name: 📜 Generate Release Notes
+    if: github.event.pull_request.merged == true && contains(github.event.pull_request.body, '- [x] Publish release notes')
     runs-on: ubuntu-latest
     outputs:
       release_date: ${{ steps.assemble.outputs.release_date }}
@@ -23,13 +24,13 @@ jobs:
           PR_BODY=$(echo "$PR_BODY_RAW" | tr -d '\r' | sed '/^## Checklist/,$d')
           
           # Extract improvements (after "### Improvements" and before "### Security Fixes")
-          IMPROVEMENTS=$(echo "$PR_BODY" | awk '/^### Improvements/{flag=1;next}/^### Security Fixes|^### Version release notes/{flag=0}flag')
+          IMPROVEMENTS=$(echo "$PR_BODY" | awk '/^### Improvements/{flag=1;next}/^### Security Fixes|^### Official RabbitMQ release notes page|^### Version release notes|^## /{flag=0}flag')
           echo "improvements<<EOF" >> $GITHUB_OUTPUT
           echo "$IMPROVEMENTS" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
           
           # Extract security fixes (after "### Security Fixes" and before "### Version release notes")
-          SECURITY_FIXES=$(echo "$PR_BODY" | awk '/^### Security Fixes/{flag=1;next}/^### Version release notes/{flag=0}flag')
+          SECURITY_FIXES=$(echo "$PR_BODY" | awk '/^### Security Fixes/{flag=1;next}/^### Official RabbitMQ release notes page|^### Version release notes|^## /{flag=0}flag' | { grep -v '^!!!' || true; })
           echo "security_fixes<<EOF" >> $GITHUB_OUTPUT
           echo "$SECURITY_FIXES" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
@@ -42,6 +43,10 @@ jobs:
 
       - name: 📦 Assemble Release Notes Block
         id: assemble
+        env:
+          IMPROVEMENTS: ${{ steps.extract.outputs.improvements }}
+          SECURITY_FIXES: ${{ steps.extract.outputs.security_fixes }}
+          VERSION_NOTES: ${{ steps.extract.outputs.version_notes }}
         run: |
           RELEASE_DATE=$(date +'%Y%m%d')
           echo "release_date=$RELEASE_DATE" >> $GITHUB_OUTPUT
@@ -53,17 +58,33 @@ jobs:
           echo "last_updated_str=$LAST_UPDATED_STR" >> $GITHUB_OUTPUT
 
           # Process version notes to convert bare URLs to proper markdown links
-          PROCESSED_VERSION_NOTES=$(echo '${{ steps.extract.outputs.version_notes }}' | \
-            sed -E 's|([^(])(https?://[^ )]+)|\1[\2](\2)|g')
+          PROCESSED_VERSION_NOTES=$(printf '%s\n' "$VERSION_NOTES" | \
+            sed -E 's#(^|[^([<`])(https?://[^ )>`]+)#\1[\2](\2)#g')
 
           # Check if security fixes section has content
-          SECURITY_FIXES='${{ steps.extract.outputs.security_fixes }}'
           SECURITY_SECTION=""
           if [ -n "$(echo "$SECURITY_FIXES" | tr -d '[:space:]')" ]; then
             SECURITY_SECTION="### Security Fixes
 
           $SECURITY_FIXES
 
+          "
+          fi
+
+          IMPROVEMENTS_SECTION=""
+          if [ -n "$(echo "$IMPROVEMENTS" | tr -d '[:space:]')" ]; then
+            IMPROVEMENTS_SECTION="**Improvements**:
+
+          $IMPROVEMENTS
+
+          "
+          fi
+
+          VERSION_SECTION=""
+          if [ -n "$(echo "$VERSION_NOTES" | tr -d '[:space:]')" ]; then
+            VERSION_SECTION="### Version release notes
+
+          $PROCESSED_VERSION_NOTES
           "
           fi
 
@@ -84,13 +105,7 @@ jobs:
 
           ## Release notes for spryker-rabbitmq $RELEASE_DATE
 
-          **Improvements**:
-
-          ${{ steps.extract.outputs.improvements }}
-
-          ${SECURITY_SECTION}### Version release notes
-
-          ${PROCESSED_VERSION_NOTES}
+          ${IMPROVEMENTS_SECTION}${SECURITY_SECTION}${VERSION_SECTION}
           EOF
 
           echo "::group::📜 New Release Notes File"
@@ -187,6 +202,7 @@ jobs:
           echo "::endgroup::"
 
       - name: 🚀 Create Pull Request
+        id: cpr
         uses: peter-evans/create-pull-request@v6
         with:
           token: ${{ secrets.DOCS_REPO_PAT }}
@@ -201,6 +217,20 @@ jobs:
             - Created new release notes file: `release-notes-spryker-rabbitmq-${{ needs.generate_notes.outputs.release_date }}.md`
             - Updated sidebar navigation in `about_all_sidebar.yml`
             
-            Please review and merge. ✅
+            This PR is approved automatically and merges once all required checks pass. ✅
           labels: "automation"
           base: master
+
+      - name: ✅ Approve Pull Request
+        if: steps.cpr.outputs.pull-request-operation == 'created' || steps.cpr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ secrets.DOCS_REPO_APPROVER_PAT }}
+          PR_NUMBER: ${{ steps.cpr.outputs.pull-request-number }}
+        run: gh pr review "$PR_NUMBER" --repo spryker/spryker-docs --approve --body "Automated approval of spryker-rabbitmq release notes."
+
+      - name: 🔀 Enable Auto-Merge
+        if: steps.cpr.outputs.pull-request-operation == 'created' || steps.cpr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ secrets.DOCS_REPO_APPROVER_PAT }}
+          PR_NUMBER: ${{ steps.cpr.outputs.pull-request-number }}
+        run: gh pr merge "$PR_NUMBER" --repo spryker/spryker-docs --auto --squash
