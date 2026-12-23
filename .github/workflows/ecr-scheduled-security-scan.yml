@@ -15,17 +15,39 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          ### Rabbitmq 3.13
-          - image: "3.13/Dockerfile"
-            tag: "3.13"
+          ### Rabbitmq 4.1 and 4.2: the -amqp1 and -shovel tags only enable a plugin on top of the published base tag, no separate scan needed
+          - image: "4.1/Dockerfile"
+            tag: "4.1"
             platforms: "linux/amd64"
             image_type: "RabbitMQ"
-          - image: "3.13/amqp1/Dockerfile"
-            tag: "3.13-amqp1"
+          - image: "4.1-sso/Dockerfile"
+            tag: "4.1-sso"
             platforms: "linux/amd64"
             image_type: "RabbitMQ"
-          - image: "3.13/shovel/Dockerfile"
-            tag: "3.13-shovel"
+          - image: "4.2/Dockerfile"
+            tag: "4.2"
+            platforms: "linux/amd64"
+            image_type: "RabbitMQ"
+          - image: "4.2-sso/Dockerfile"
+            tag: "4.2-sso"
+            platforms: "linux/amd64"
+            image_type: "RabbitMQ"
+
+          ### Rabbitmq 4.3 and 4.4: the -amqp1 and -shovel tags are the same builds, no separate scan needed
+          - image: "4.3/Dockerfile"
+            tag: "4.3"
+            platforms: "linux/amd64"
+            image_type: "RabbitMQ"
+          - image: "4.3-sso/Dockerfile"
+            tag: "4.3-sso"
+            platforms: "linux/amd64"
+            image_type: "RabbitMQ"
+          - image: "4.4/Dockerfile"
+            tag: "4.4"
+            platforms: "linux/amd64"
+            image_type: "RabbitMQ"
+          - image: "4.4-sso/Dockerfile"
+            tag: "4.4-sso"
             platforms: "linux/amd64"
             image_type: "RabbitMQ"
 
